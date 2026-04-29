@@ -1112,7 +1112,7 @@
             let grayData = grayscale(imageData);
             
             if (params.enableDenoise) {
-                grayData = fastNlMeansDenoisingJS(grayData, width, height, 3, 5, 15);
+                grayData = applyGaussianBlur(grayData, width, height, params.blurKsize + 2);
             }
             
             const edges = cannyEdgeDetectionJS(
@@ -1129,53 +1129,78 @@
             dstCanvas.height = height;
             const dstCtx = dstCanvas.getContext('2d');
             
-            const resultData = dstCtx.createImageData(width, height);
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = width;
+            tempCanvas.height = height;
+            const tempCtx = tempCanvas.getContext('2d');
+            
+            const tempData = tempCtx.createImageData(width, height);
             for (let i = 0; i < width * height; i++) {
                 const isEdge = edges[i] > 0;
                 const value = isEdge ? 0 : 255;
-                resultData.data[i * 4] = value;
-                resultData.data[i * 4 + 1] = value;
-                resultData.data[i * 4 + 2] = value;
-                resultData.data[i * 4 + 3] = 255;
+                tempData.data[i * 4] = value;
+                tempData.data[i * 4 + 1] = value;
+                tempData.data[i * 4 + 2] = value;
+                tempData.data[i * 4 + 3] = 255;
             }
+            tempCtx.putImageData(tempData, 0, 0);
             
-            dstCtx.putImageData(resultData, 0, 0);
+            dstCtx.fillStyle = 'white';
+            dstCtx.fillRect(0, 0, width, height);
             
-            if (params.lsdMinLength > 5) {
-                const lines = houghLinesP(
-                    edges, 
-                    width, 
-                    height, 
-                    1, 
-                    Math.PI / 180, 
-                    30, 
-                    params.lsdMinLength, 
-                    10
-                );
+            if (params.lineWidth > 1) {
+                const dilatedData = dilateEdges(edges, width, height, params.lineWidth);
                 
-                if (lines.length > 0) {
-                    dstCtx.fillStyle = 'white';
-                    dstCtx.fillRect(0, 0, width, height);
-                    dstCtx.strokeStyle = 'black';
-                    dstCtx.lineWidth = params.lineWidth;
-                    dstCtx.lineCap = 'round';
-                    
-                    lines.forEach(line => {
-                        const length = Math.sqrt(
-                            Math.pow(line.x2 - line.x1, 2) + 
-                            Math.pow(line.y2 - line.y1, 2)
-                        );
-                        if (length >= params.lsdMinLength) {
-                            dstCtx.beginPath();
-                            dstCtx.moveTo(line.x1, line.y1);
-                            dstCtx.lineTo(line.x2, line.y2);
-                            dstCtx.stroke();
-                        }
-                    });
+                const resultData = dstCtx.createImageData(width, height);
+                for (let i = 0; i < width * height; i++) {
+                    const isEdge = dilatedData[i] > 0;
+                    const value = isEdge ? 0 : 255;
+                    resultData.data[i * 4] = value;
+                    resultData.data[i * 4 + 1] = value;
+                    resultData.data[i * 4 + 2] = value;
+                    resultData.data[i * 4 + 3] = 255;
                 }
+                dstCtx.putImageData(resultData, 0, 0);
+            } else {
+                const resultData = dstCtx.createImageData(width, height);
+                for (let i = 0; i < width * height; i++) {
+                    const isEdge = edges[i] > 0;
+                    const value = isEdge ? 0 : 255;
+                    resultData.data[i * 4] = value;
+                    resultData.data[i * 4 + 1] = value;
+                    resultData.data[i * 4 + 2] = value;
+                    resultData.data[i * 4 + 3] = 255;
+                }
+                dstCtx.putImageData(resultData, 0, 0);
             }
             
             return dstCanvas;
+        }
+
+        function dilateEdges(edges, width, height, radius) {
+            const result = new Uint8ClampedArray(edges.length);
+            
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const idx = y * width + x;
+                    
+                    if (edges[idx] > 0) {
+                        for (let dy = -radius; dy <= radius; dy++) {
+                            for (let dx = -radius; dx <= radius; dx++) {
+                                const nx = x + dx;
+                                const ny = y + dy;
+                                
+                                if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                                    const nidx = ny * width + nx;
+                                    result[nidx] = 255;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return result;
         }
 
         elements.processBtn.addEventListener('click', processImage);
@@ -1238,7 +1263,7 @@
                 if (params.enableDenoise) {
                     const denoised = new cv.Mat();
                     try {
-                        cv.fastNlMeansDenoising(gray, denoised, 3, 7, 21);
+                        cv.GaussianBlur(gray, denoised, new cv.Size(params.blurKsize + 2, params.blurKsize + 2), 0);
                         cv.GaussianBlur(denoised, blurred, new cv.Size(params.blurKsize, params.blurKsize), 0);
                     } finally {
                         denoised.delete();
@@ -1249,66 +1274,17 @@
 
                 cv.Canny(blurred, edges, params.cannyLow, params.cannyHigh, 3, false);
 
-                const lines = new cv.Mat();
-                let detectedLines = [];
+                const result = new cv.Mat();
+                cv.bitwise_not(edges, result);
 
-                try {
-                    const lsd = new cv.LSDDetector();
-                    lsd.detect(edges, lines);
-
-                    for (let i = 0; i < lines.rows; i++) {
-                        const x1 = lines.data32F[i * 7 + 0];
-                        const y1 = lines.data32F[i * 7 + 1];
-                        const x2 = lines.data32F[i * 7 + 2];
-                        const y2 = lines.data32F[i * 7 + 3];
-                        const width = lines.data32F[i * 7 + 4];
-
-                        const length = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
-                        if (length >= params.lsdMinLength) {
-                            detectedLines.push({
-                                x1: x1, y1: y1,
-                                x2: x2, y2: y2,
-                                width: width,
-                                length: length
-                            });
-                        }
-                    }
-                } catch (e) {
-                    console.log('LSD 检测失败，使用 Hough 变换作为备用方法', e);
-                }
-
-                const result = cv.Mat.ones(edges.rows, edges.cols, cv.CV_8UC1);
-                result.setTo(new cv.Scalar(255));
-
-                const color = new cv.Scalar(0);
-                const thickness = params.lineWidth;
-
-                if (detectedLines.length > 0) {
-                    detectedLines.forEach(line => {
-                        cv.line(result, 
-                            new cv.Point(line.x1, line.y1), 
-                            new cv.Point(line.x2, line.y2), 
-                            color, thickness, cv.LINE_AA
-                        );
-                    });
-                } else {
-                    const houghLines = new cv.Mat();
-                    try {
-                        cv.HoughLinesP(edges, houghLines, 1, Math.PI / 180, 50, 50, 10);
-                        for (let i = 0; i < houghLines.rows; i++) {
-                            const x1 = houghLines.data32S[i * 4 + 0];
-                            const y1 = houghLines.data32S[i * 4 + 1];
-                            const x2 = houghLines.data32S[i * 4 + 2];
-                            const y2 = houghLines.data32S[i * 4 + 3];
-                            cv.line(result,
-                                new cv.Point(x1, y1),
-                                new cv.Point(x2, y2),
-                                color, thickness, cv.LINE_AA
-                            );
-                        }
-                    } finally {
-                        houghLines.delete();
-                    }
+                if (params.lineWidth > 1) {
+                    const kernelSize = params.lineWidth * 2 - 1;
+                    const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(kernelSize, kernelSize));
+                    const dilated = new cv.Mat();
+                    cv.dilate(edges, dilated, kernel);
+                    cv.bitwise_not(dilated, result);
+                    kernel.delete();
+                    dilated.delete();
                 }
 
                 cv.imshow(dstCanvas, result);
@@ -1321,7 +1297,6 @@
                 gray.delete();
                 blurred.delete();
                 edges.delete();
-                if (typeof lines !== 'undefined' && lines.rows) lines.delete();
             }
         }
 
