@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片线条提取工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+            color: white;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .content {
+            padding: 24px;
+        }
+
+        .upload-section {
+            margin-bottom: 24px;
+        }
+
+        .upload-area {
+            border: 3px dashed #cbd5e0;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: #f7fafc;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .upload-area.drag-over {
+            border-color: #667eea;
+            background: #e8eeff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .upload-text {
+            font-size: 16px;
+            color: #4a5568;
+            margin-bottom: 8px;
+        }
+
+        .upload-hint {
+            font-size: 13px;
+            color: #718096;
+        }
+
+        .upload-hint strong {
+            color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+
+        .btn-danger {
+            background: #fc8181;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #f56565;
+        }
+
+        .btn-success {
+            background: #68d391;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #48bb78;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .controls-section {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .controls-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 16px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #4a5568;
+        }
+
+        .control-value {
+            font-size: 12px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .checkbox-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-control input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .preview-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .preview-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .preview-card {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .preview-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .preview-image {
+            background: white;
+            border-radius: 8px;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        .preview-image img,
+        .preview-image canvas {
+            max-width: 100%;
+            max-height: 400px;
+            object-fit: contain;
+        }
+
+        .placeholder {
+            color: #a0aec0;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .loading-content {
+            background: white;
+            padding: 32px 48px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #e2e8f0;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-text {
+            color: #4a5568;
+            font-size: 14px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #2d3748;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: transform 0.3s ease;
+            z-index: 2000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success {
+            background: #38a169;
+        }
+
+        .toast.error {
+            background: #e53e3e;
+        }
+
+        .toast.info {
+            background: #3182ce;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖼️ 图片线条提取工具</h1>
+            <p>Canny 边缘检测 + LSD 线段提取 | 智能降噪 | 一键转换黑白线稿</p>
+        </div>
+
+        <div class="content">
+            <div class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">拖拽图片到此处，或点击选择文件</div>
+                    <div class="upload-hint">
+                        支持 <strong>JPG、PNG、WebP</strong> 格式 | 也可按 <strong>Ctrl+V</strong> 粘贴剪切板图片
+                    </div>
+                </div>
+                <input type="file" id="fileInput" accept="image/*">
+            </div>
+
+            <div class="controls-section" id="controlsSection">
+                <div class="controls-title">⚙️ 处理参数设置</div>
+                <div class="controls-grid">
+                    <div class="control-item">
+                        <div class="control-header">
+                            <span class="control-label">Canny 低阈值</span>
+                            <span class="control-value" id="cannyLowValue">50</span>
+                        </div>
+                        <input type="range" id="cannyLow" min="10" max="150" value="50" step="5">
+                    </div>
+                    <div class="control-item">
+                        <div class="control-header">
+                            <span class="control-label">Canny 高阈值</span>
+                            <span class="control-value" id="cannyHighValue">150</span>
+                        </div>
+                        <input type="range" id="cannyHigh" min="50" max="300" value="150" step="5">
+                    </div>
+                    <div class="control-item">
+                        <div class="control-header">
+                            <span class="control-label">高斯模糊强度</span>
+                            <span class="control-value" id="blurValue">3</span>
+                        </div>
+                        <input type="range" id="blurKsize" min="1" max="7" value="3" step="2">
+                    </div>
+                    <div class="control-item">
+                        <div class="control-header">
+                            <span class="control-label">LSD 最小线段长度</span>
+                            <span class="control-value" id="lsdMinLengthValue">10</span>
+                        </div>
+                        <input type="range" id="lsdMinLength" min="5" max="50" value="10" step="1">
+                    </div>
+                    <div class="control-item">
+                        <div class="control-header">
+                            <span class="control-label">线条宽度</span>
+                            <span class="control-value" id="lineWidthValue">1</span>
+                        </div>
+                        <input type="range" id="lineWidth" min="1" max="5" value="1" step="1">
+                    </div>
+                    <div class="control-item checkbox-control">
+                        <input type="checkbox" id="enableDenoise" checked>
+                        <span class="control-label">启用非局部均值降噪</span>
+                    </div>
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-primary" id="processBtn" disabled>开始处理</button>
+                    <button class="btn btn-secondary" id="resetBtn" disabled>重置参数</button>
+                </div>
+            </div>
+
+            <div class="preview-section" id="previewSection">
+                <div class="preview-card">
+                    <div class="preview-header">
+                        <span class="preview-title">📷 原始图片</span>
+                    </div>
+                    <div class="preview-image" id="originalPreview">
+                        <div class="placeholder">暂无图片</div>
+                    </div>
+                </div>
+                <div class="preview-card">
+                    <div class="preview-header">
+                        <span class="preview-title">✏️ 处理结果</span>
+                    </div>
+                    <div class="preview-image" id="resultPreview">
+                        <div class="placeholder">等待处理</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-buttons" id="actionButtons">
+                <button class="btn btn-success" id="downloadBtn" disabled>📥 下载结果</button>
+                <button class="btn btn-secondary" id="clearBtn">🗑️ 清除所有</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay hidden" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <div class="loading-text" id="loadingText">正在处理图片...</div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <canvas id="originalCanvas" class="hidden"></canvas>
+    <canvas id="tempCanvas" class="hidden"></canvas>
+
+    <script>
+        const state = {
+            originalImage: null,
+            processedImage: null,
+            cvLoaded: false
+        };
+
+        const elements = {
+            uploadArea: document.getElementById('uploadArea'),
+            fileInput: document.getElementById('fileInput'),
+            originalPreview: document.getElementById('originalPreview'),
+            resultPreview: document.getElementById('resultPreview'),
+            originalCanvas: document.getElementById('originalCanvas'),
+            tempCanvas: document.getElementById('tempCanvas'),
+            processBtn: document.getElementById('processBtn'),
+            resetBtn: document.getElementById('resetBtn'),
+            downloadBtn: document.getElementById('downloadBtn'),
+            clearBtn: document.getElementById('clearBtn'),
+            loadingOverlay: document.getElementById('loadingOverlay'),
+            loadingText: document.getElementById('loadingText'),
+            toast: document.getElementById('toast'),
+            controlsSection: document.getElementById('controlsSection'),
+            previewSection: document.getElementById('previewSection'),
+            actionButtons: document.getElementById('actionButtons'),
+            cannyLow: document.getElementById('cannyLow'),
+            cannyHigh: document.getElementById('cannyHigh'),
+            blurKsize: document.getElementById('blurKsize'),
+            lsdMinLength: document.getElementById('lsdMinLength'),
+            lineWidth: document.getElementById('lineWidth'),
+            enableDenoise: document.getElementById('enableDenoise'),
+            cannyLowValue: document.getElementById('cannyLowValue'),
+            cannyHighValue: document.getElementById('cannyHighValue'),
+            blurValue: document.getElementById('blurValue'),
+            lsdMinLengthValue: document.getElementById('lsdMinLengthValue'),
+            lineWidthValue: document.getElementById('lineWidthValue')
+        };
+
+        function showToast(message, type = 'info') {
+            const toast = elements.toast;
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function showLoading(text = '正在处理图片...') {
+            elements.loadingText.textContent = text;
+            elements.loadingOverlay.classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            elements.loadingOverlay.classList.add('hidden');
+        }
+
+        function getParams() {
+            return {
+                cannyLow: parseInt(elements.cannyLow.value),
+                cannyHigh: parseInt(elements.cannyHigh.value),
+                blurKsize: parseInt(elements.blurKsize.value),
+                lsdMinLength: parseFloat(elements.lsdMinLength.value),
+                lineWidth: parseInt(elements.lineWidth.value),
+                enableDenoise: elements.enableDenoise.checked
+            };
+        }
+
+        function updateParamValues() {
+            elements.cannyLowValue.textContent = elements.cannyLow.value;
+            elements.cannyHighValue.textContent = elements.cannyHigh.value;
+            elements.blurValue.textContent = elements.blurKsize.value;
+            elements.lsdMinLengthValue.textContent = elements.lsdMinLength.value;
+            elements.lineWidthValue.textContent = elements.lineWidth.value;
+        }
+
+        ['cannyLow', 'cannyHigh', 'blurKsize', 'lsdMinLength', 'lineWidth'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                updateParamValues();
+                if (state.originalImage) {
+                    processImage();
+                }
+            });
+        });
+
+        elements.enableDenoise.addEventListener('change', () => {
+            if (state.originalImage) {
+                processImage();
+            }
+        });
+
+        elements.resetBtn.addEventListener('click', () => {
+            elements.cannyLow.value = 50;
+            elements.cannyHigh.value = 150;
+            elements.blurKsize.value = 3;
+            elements.lsdMinLength.value = 10;
+            elements.lineWidth.value = 1;
+            elements.enableDenoise.checked = true;
+            updateParamValues();
+            if (state.originalImage) {
+                processImage();
+            }
+            showToast('参数已重置', 'success');
+        });
+
+        elements.uploadArea.addEventListener('click', () => {
+            elements.fileInput.click();
+        });
+
+        elements.fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                loadImageFromFile(file);
+            }
+        });
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            elements.uploadArea.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        });
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            elements.uploadArea.addEventListener(eventName, () => {
+                elements.uploadArea.classList.add('drag-over');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            elements.uploadArea.addEventListener(eventName, () => {
+                elements.uploadArea.classList.remove('drag-over');
+            });
+        });
+
+        elements.uploadArea.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('image/')) {
+                loadImageFromFile(files[0]);
+            } else {
+                showToast('请拖放有效的图片文件', 'error');
+            }
+        });
+
+        document.addEventListener('paste', (e) => {
+            const items = e.clipboardData.items;
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    const blob = items[i].getAsFile();
+                    loadImageFromFile(blob);
+                    showToast('已从剪切板粘贴图片', 'success');
+                    break;
+                }
+            }
+        });
+
+        function loadImageFromFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showToast('请选择有效的图片文件', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    state.originalImage = img;
+                    displayOriginalImage(img);
+                    elements.processBtn.disabled = false;
+                    elements.resetBtn.disabled = false;
+                    showToast('图片加载成功，点击"开始处理"或调整参数', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function displayOriginalImage(img) {
+            elements.originalPreview.innerHTML = '';
+            const imgElement = document.createElement('img');
+            imgElement.src = img.src;
+            imgElement.style.maxWidth = '100%';
+            imgElement.style.maxHeight = '400px';
+            elements.originalPreview.appendChild(imgElement);
+
+            const canvas = elements.originalCanvas;
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+        }
+
+        const cvCdnUrls = [
+            'https://docs.opencv.org/4.8.0/opencv.js',
+            'https://docs.opencv.org/4.x/opencv.js'
+        ];
+
+        function loadScriptAsync(url) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = url;
+                script.onload = () => resolve(script);
+                script.onerror = () => reject(new Error(`脚本加载失败: ${url}`));
+                document.body.appendChild(script);
+            });
+        }
+
+        async function tryLoadOpenCVFromCdns() {
+            for (const url of cvCdnUrls) {
+                try {
+                    console.log(`尝试从 ${url} 加载 OpenCV...`);
+                    await loadScriptAsync(url);
+                    
+                    if (typeof cv !== 'undefined') {
+                        await new Promise((resolve, reject) => {
+                            const checkInterval = setInterval(() => {
+                                if (cv.Mat) {
+                                    clearInterval(checkInterval);
+                                    state.cvLoaded = true;
+                                    resolve();
+                                }
+                            }, 100);
+                            
+                            setTimeout(() => {
+                                clearInterval(checkInterval);
+                                if (state.cvLoaded) {
+                                    resolve();
+                                } else {
+                                    reject(new Error('OpenCV 初始化超时'));
+                                }
+                            }, 30000);
+                        });
+                        
+                        if (state.cvLoaded) {
+                            console.log('OpenCV 加载成功！');
+                            return true;
+                        }
+                    }
+                } catch (error) {
+                    console.log(`从 ${url} 加载失败: ${error.message}`);
+                    continue;
+                }
+            }
+            return false;
+        }
+
+        async function ensureCvLoaded() {
+            if (state.cvLoaded) {
+                return true;
+            }
+            
+            const success = await tryLoadOpenCVFromCdns();
+            if (!success) {
+                console.log('所有 CDN 加载失败，将使用纯 JavaScript 实现');
+                return false;
+            }
+            return true;
+        }
+
+        function grayscale(imageData) {
+            const data = imageData.data;
+            const grayData = new Uint8ClampedArray(imageData.width * imageData.height);
+            
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                grayData[i / 4] = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+            }
+            
+            return grayData;
+        }
+
+        function createGaussianKernel(size, sigma) {
+            const kernel = [];
+            const halfSize = Math.floor(size / 2);
+            const sigma2 = 2 * sigma * sigma;
+            const piSigma2 = Math.PI * sigma2;
+            let sum = 0;
+            
+            for (let i = 0; i < size; i++) {
+                kernel[i] = [];
+                for (let j = 0; j < size; j++) {
+                    const x = i - halfSize;
+                    const y = j - halfSize;
+                    const value = Math.exp(-(x * x + y * y) / sigma2) / piSigma2;
+                    kernel[i][j] = value;
+                    sum += value;
+                }
+            }
+            
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    kernel[i][j] /= sum;
+                }
+            }
+            
+            return kernel;
+        }
+
+        function applyGaussianBlur(grayData, width, height, kernelSize) {
+            if (kernelSize <= 1) return new Uint8ClampedArray(grayData);
+            
+            const sigma = kernelSize / 6;
+            const kernel = createGaussianKernel(kernelSize, sigma);
+            const halfSize = Math.floor(kernelSize / 2);
+            const result = new Uint8ClampedArray(width * height);
+            
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    let sum = 0;
+                    
+                    for (let ky = 0; ky < kernelSize; ky++) {
+                        for (let kx = 0; kx < kernelSize; kx++) {
+                            const px = Math.max(0, Math.min(width - 1, x + kx - halfSize));
+                            const py = Math.max(0, Math.min(height - 1, y + ky - halfSize));
+                            sum += grayData[py * width + px] * kernel[ky][kx];
+                        }
+                    }
+                    
+                    result[y * width + x] = Math.round(sum);
+                }
+            }
+            
+            return result;
+        }
+
+        function sobelEdgeDetection(grayData, width, height) {
+            const gx = [
+                [-1, 0, 1],
+                [-2, 0, 2],
+                [-1, 0, 1]
+            ];
+            
+            const gy = [
+                [-1, -2, -1],
+                [0, 0, 0],
+                [1, 2, 1]
+            ];
+            
+            const magnitude = new Float32Array(width * height);
+            const direction = new Float32Array(width * height);
+            let maxMagnitude = 0;
+            
+            for (let y = 1; y < height - 1; y++) {
+                for (let x = 1; x < width - 1; x++) {
+                    let sumX = 0;
+                    let sumY = 0;
+                    
+                    for (let ky = 0; ky < 3; ky++) {
+                        for (let kx = 0; kx < 3; kx++) {
+                            const px = x + kx - 1;
+                            const py = y + ky - 1;
+                            const value = grayData[py * width + px];
+                            sumX += value * gx[ky][kx];
+                            sumY += value * gy[ky][kx];
+                        }
+                    }
+                    
+                    const mag = Math.sqrt(sumX * sumX + sumY * sumY);
+                    magnitude[y * width + x] = mag;
+                    maxMagnitude = Math.max(maxMagnitude, mag);
+                    
+                    let dir = Math.atan2(sumY, sumX) * (180 / Math.PI);
+                    if (dir < 0) dir += 180;
+                    
+                    if ((dir >= 0 && dir < 22.5) || (dir >= 157.5 && dir <= 180)) {
+                        direction[y * width + x] = 0;
+                    } else if (dir >= 22.5 && dir < 67.5) {
+                        direction[y * width + x] = 45;
+                    } else if (dir >= 67.5 && dir < 112.5) {
+                        direction[y * width + x] = 90;
+                    } else {
+                        direction[y * width + x] = 135;
+                    }
+                }
+            }
+            
+            return { magnitude, direction, maxMagnitude };
+        }
+
+        function nonMaximumSuppression(magnitude, direction, width, height) {
+            const result = new Float32Array(width * height);
+            
+            for (let y = 1; y < height - 1; y++) {
+                for (let x = 1; x < width - 1; x++) {
+                    const idx = y * width + x;
+                    const mag = magnitude[idx];
+                    const dir = direction[idx];
+                    
+                    let q = 255;
+                    let r = 255;
+                    
+                    if (dir === 0) {
+                        q = magnitude[y * width + (x + 1)];
+                        r = magnitude[y * width + (x - 1)];
+                    } else if (dir === 45) {
+                        q = magnitude[(y + 1) * width + (x + 1)];
+                        r = magnitude[(y - 1) * width + (x - 1)];
+                    } else if (dir === 90) {
+                        q = magnitude[(y + 1) * width + x];
+                        r = magnitude[(y - 1) * width + x];
+                    } else {
+                        q = magnitude[(y + 1) * width + (x - 1)];
+                        r = magnitude[(y - 1) * width + (x + 1)];
+                    }
+                    
+                    if (mag >= q && mag >= r) {
+                        result[idx] = mag;
+                    } else {
+                        result[idx] = 0;
+                    }
+                }
+            }
+            
+            return result;
+        }
+
+        function doubleThreshold(magnitude, width, height, lowThreshold, highThreshold) {
+            const weak = 50;
+            const strong = 255;
+            const result = new Uint8ClampedArray(width * height);
+            
+            for (let i = 0; i < magnitude.length; i++) {
+                const mag = magnitude[i];
+                if (mag >= highThreshold) {
+                    result[i] = strong;
+                } else if (mag >= lowThreshold) {
+                    result[i] = weak;
+                } else {
+                    result[i] = 0;
+                }
+            }
+            
+            return { result, weak, strong };
+        }
+
+        function hysteresis(edgeData, width, height, weak, strong) {
+            const result = new Uint8ClampedArray(edgeData);
+            
+            for (let y = 1; y < height - 1; y++) {
+                for (let x = 1; x < width - 1; x++) {
+                    const idx = y * width + x;
+                    if (result[idx] === weak) {
+                        if (
+                            result[(y - 1) * width + (x - 1)] === strong ||
+                            result[(y - 1) * width + x] === strong ||
+                            result[(y - 1) * width + (x + 1)] === strong ||
+                            result[y * width + (x - 1)] === strong ||
+                            result[y * width + (x + 1)] === strong ||
+                            result[(y + 1) * width + (x - 1)] === strong ||
+                            result[(y + 1) * width + x] === strong ||
+                            result[(y + 1) * width + (x + 1)] === strong
+                        ) {
+                            result[idx] = strong;
+                        } else {
+                            result[idx] = 0;
+                        }
+                    }
+                }
+            }
+            
+            return result;
+        }
+
+        function cannyEdgeDetectionJS(grayData, width, height, lowThreshold, highThreshold, blurKsize) {
+            const blurred = applyGaussianBlur(grayData, width, height, blurKsize);
+            const { magnitude, direction } = sobelEdgeDetection(blurred, width, height);
+            const nms = nonMaximumSuppression(magnitude, direction, width, height);
+            const { result: thresholded, weak, strong } = doubleThreshold(nms, width, height, lowThreshold, highThreshold);
+            const edges = hysteresis(thresholded, width, height, weak, strong);
+            return edges;
+        }
+
+        function fastNlMeansDenoisingJS(grayData, width, height, h = 3, templateWindowSize = 7, searchWindowSize = 21) {
+            const result = new Uint8ClampedArray(width * height);
+            const h2 = h * h;
+            const halfTemplate = Math.floor(templateWindowSize / 2);
+            const halfSearch = Math.floor(searchWindowSize / 2);
+            
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    let sumWeight = 0;
+                    let sumValue = 0;
+                    
+                    const startY = Math.max(0, y - halfSearch);
+                    const endY = Math.min(height - 1, y + halfSearch);
+                    const startX = Math.max(0, x - halfSearch);
+                    const endX = Math.min(width - 1, x + halfSearch);
+                    
+                    for (let sy = startY; sy <= endY; sy++) {
+                        for (let sx = startX; sx <= endX; sx++) {
+                            let distance = 0;
+                            let pixelCount = 0;
+                            
+                            for (let ty = -halfTemplate; ty <= halfTemplate; ty++) {
+                                for (let tx = -halfTemplate; tx <= halfTemplate; tx++) {
+                                    const y1 = y + ty;
+                                    const x1 = x + tx;
+                                    const y2 = sy + ty;
+                                    const x2 = sx + tx;
+                                    
+                                    if (y1 >= 0 && y1 < height && x1 >= 0 && x1 < width &&
+                                        y2 >= 0 && y2 < height && x2 >= 0 && x2 < width) {
+                                        const diff = grayData[y1 * width + x1] - grayData[y2 * width + x2];
+                                        distance += diff * diff;
+                                        pixelCount++;
+                                    }
+                                }
+                            }
+                            
+                            if (pixelCount > 0) {
+                                const avgDistance = distance / pixelCount;
+                                const weight = Math.exp(-Math.max(0, avgDistance - 2 * h2) / (h2 * (pixelCount > 0 ? pixelCount : 1)));
+                                sumWeight += weight;
+                                sumValue += weight * grayData[sy * width + sx];
+                            }
+                        }
+                    }
+                    
+                    result[y * width + x] = sumWeight > 0 ? Math.round(sumValue / sumWeight) : grayData[y * width + x];
+                }
+            }
+            
+            return result;
+        }
+
+        function houghLinesP(edgeData, width, height, rho = 1, theta = Math.PI / 180, threshold = 50, minLineLength = 50, maxLineGap = 10) {
+            const lines = [];
+            const diagonal = Math.sqrt(width * width + height * height);
+            const numAngles = Math.floor(Math.PI / theta);
+            const numRhos = Math.floor(2 * diagonal / rho);
+            
+            const accumulator = new Int32Array(numRhos * numAngles);
+            const edgePoints = [];
+            
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    if (edgeData[y * width + x] > 0) {
+                        edgePoints.push({ x, y });
+                    }
+                }
+            }
+            
+            const sinTable = new Float32Array(numAngles);
+            const cosTable = new Float32Array(numAngles);
+            for (let a = 0; a < numAngles; a++) {
+                sinTable[a] = Math.sin(a * theta);
+                cosTable[a] = Math.cos(a * theta);
+            }
+            
+            for (const point of edgePoints) {
+                for (let a = 0; a < numAngles; a++) {
+                    const r = point.x * cosTable[a] + point.y * sinTable[a];
+                    const rIdx = Math.floor((r + diagonal) / rho);
+                    if (rIdx >= 0 && rIdx < numRhos) {
+                        accumulator[rIdx * numAngles + a]++;
+                    }
+                }
+            }
+            
+            const localMaxima = [];
+            for (let a = 1; a < numAngles - 1; a++) {
+                for (let r = 1; r < numRhos - 1; r++) {
+                    const val = accumulator[r * numAngles + a];
+                    if (val > threshold) {
+                        let isMax = true;
+                        for (let da = -1; da <= 1 && isMax; da++) {
+                            for (let dr = -1; dr <= 1 && isMax; dr++) {
+                                if (accumulator[(r + dr) * numAngles + (a + da)] > val) {
+                                    isMax = false;
+                                }
+                            }
+                        }
+                        if (isMax) {
+                            localMaxima.push({ a, r, val });
+                        }
+                    }
+                }
+            }
+            
+            localMaxima.sort((a, b) => b.val - a.val);
+            
+            for (const peak of localMaxima.slice(0, 500)) {
+                const a = peak.a * theta;
+                const r = peak.r * rho - diagonal;
+                
+                const cosA = Math.cos(a);
+                const sinA = Math.sin(a);
+                
+                let minX = Infinity, maxX = -Infinity;
+                let minY = Infinity, maxY = -Infinity;
+                
+                for (const point of edgePoints) {
+                    const dist = Math.abs(point.x * cosA + point.y * sinA - r);
+                    if (dist < 2) {
+                        minX = Math.min(minX, point.x);
+                        maxX = Math.max(maxX, point.x);
+                        minY = Math.min(minY, point.y);
+                        maxY = Math.max(maxY, point.y);
+                    }
+                }
+                
+                if (maxX - minX >= minLineLength || maxY - minY >= minLineLength) {
+                    if (Math.abs(cosA) > Math.abs(sinA)) {
+                        const x1 = minX;
+                        const y1 = Math.round((r - x1 * cosA) / sinA);
+                        const x2 = maxX;
+                        const y2 = Math.round((r - x2 * cosA) / sinA);
+                        lines.push({ x1, y1, x2, y2 });
+                    } else {
+                        const y1 = minY;
+                        const x1 = Math.round((r - y1 * sinA) / cosA);
+                        const y2 = maxY;
+                        const x2 = Math.round((r - y2 * sinA) / cosA);
+                        lines.push({ x1, y1, x2, y2 });
+                    }
+                }
+            }
+            
+            return lines;
+        }
+
+        function processImageWithJS(params) {
+            const srcCanvas = elements.originalCanvas;
+            const srcCtx = srcCanvas.getContext('2d');
+            const imageData = srcCtx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+            const width = srcCanvas.width;
+            const height = srcCanvas.height;
+            
+            let grayData = grayscale(imageData);
+            
+            if (params.enableDenoise) {
+                grayData = applyGaussianBlur(grayData, width, height, params.blurKsize + 2);
+            }
+            
+            const edges = cannyEdgeDetectionJS(
+                grayData, 
+                width, 
+                height, 
+                params.cannyLow, 
+                params.cannyHigh, 
+                params.blurKsize
+            );
+            
+            const dstCanvas = document.createElement('canvas');
+            dstCanvas.width = width;
+            dstCanvas.height = height;
+            const dstCtx = dstCanvas.getContext('2d');
+            
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = width;
+            tempCanvas.height = height;
+            const tempCtx = tempCanvas.getContext('2d');
+            
+            const tempData = tempCtx.createImageData(width, height);
+            for (let i = 0; i < width * height; i++) {
+                const isEdge = edges[i] > 0;
+                const value = isEdge ? 0 : 255;
+                tempData.data[i * 4] = value;
+                tempData.data[i * 4 + 1] = value;
+                tempData.data[i * 4 + 2] = value;
+                tempData.data[i * 4 + 3] = 255;
+            }
+            tempCtx.putImageData(tempData, 0, 0);
+            
+            dstCtx.fillStyle = 'white';
+            dstCtx.fillRect(0, 0, width, height);
+            
+            if (params.lineWidth > 1) {
+                const dilatedData = dilateEdges(edges, width, height, params.lineWidth);
+                
+                const resultData = dstCtx.createImageData(width, height);
+                for (let i = 0; i < width * height; i++) {
+                    const isEdge = dilatedData[i] > 0;
+                    const value = isEdge ? 0 : 255;
+                    resultData.data[i * 4] = value;
+                    resultData.data[i * 4 + 1] = value;
+                    resultData.data[i * 4 + 2] = value;
+                    resultData.data[i * 4 + 3] = 255;
+                }
+                dstCtx.putImageData(resultData, 0, 0);
+            } else {
+                const resultData = dstCtx.createImageData(width, height);
+                for (let i = 0; i < width * height; i++) {
+                    const isEdge = edges[i] > 0;
+                    const value = isEdge ? 0 : 255;
+                    resultData.data[i * 4] = value;
+                    resultData.data[i * 4 + 1] = value;
+                    resultData.data[i * 4 + 2] = value;
+                    resultData.data[i * 4 + 3] = 255;
+                }
+                dstCtx.putImageData(resultData, 0, 0);
+            }
+            
+            return dstCanvas;
+        }
+
+        function dilateEdges(edges, width, height, radius) {
+            const result = new Uint8ClampedArray(edges.length);
+            
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const idx = y * width + x;
+                    
+                    if (edges[idx] > 0) {
+                        for (let dy = -radius; dy <= radius; dy++) {
+                            for (let dx = -radius; dx <= radius; dx++) {
+                                const nx = x + dx;
+                                const ny = y + dy;
+                                
+                                if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                                    const nidx = ny * width + nx;
+                                    result[nidx] = 255;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return result;
+        }
+
+        elements.processBtn.addEventListener('click', processImage);
+
+        async function processImage() {
+            if (!state.originalImage) {
+                showToast('请先上传图片', 'error');
+                return;
+            }
+
+            showLoading('正在加载图像处理库...');
+
+            const cvAvailable = await ensureCvLoaded();
+            
+            showLoading('正在处理图片...');
+
+            setTimeout(() => {
+                try {
+                    const params = getParams();
+                    let processedCanvas;
+                    
+                    if (cvAvailable && state.cvLoaded) {
+                        try {
+                            processedCanvas = processImageWithCV(params);
+                        } catch (cvError) {
+                            console.log('OpenCV 处理失败，切换到纯 JavaScript 实现:', cvError);
+                            processedCanvas = processImageWithJS(params);
+                        }
+                    } else {
+                        processedCanvas = processImageWithJS(params);
+                    }
+                    
+                    displayResult(processedCanvas);
+                    state.processedImage = processedCanvas;
+                    elements.downloadBtn.disabled = false;
+                    hideLoading();
+                    showToast('处理完成！', 'success');
+                } catch (error) {
+                    hideLoading();
+                    showToast('处理出错: ' + error.message, 'error');
+                    console.error(error);
+                }
+            }, 100);
+        }
+
+        function processImageWithCV(params) {
+            const srcCanvas = elements.originalCanvas;
+            const dstCanvas = document.createElement('canvas');
+            dstCanvas.width = srcCanvas.width;
+            dstCanvas.height = srcCanvas.height;
+
+            const src = cv.imread(srcCanvas);
+            const gray = new cv.Mat();
+            const blurred = new cv.Mat();
+            const edges = new cv.Mat();
+
+            try {
+                cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+
+                if (params.enableDenoise) {
+                    const denoised = new cv.Mat();
+                    try {
+                        cv.GaussianBlur(gray, denoised, new cv.Size(params.blurKsize + 2, params.blurKsize + 2), 0);
+                        cv.GaussianBlur(denoised, blurred, new cv.Size(params.blurKsize, params.blurKsize), 0);
+                    } finally {
+                        denoised.delete();
+                    }
+                } else {
+                    cv.GaussianBlur(gray, blurred, new cv.Size(params.blurKsize, params.blurKsize), 0);
+                }
+
+                cv.Canny(blurred, edges, params.cannyLow, params.cannyHigh, 3, false);
+
+                const result = new cv.Mat();
+                cv.bitwise_not(edges, result);
+
+                if (params.lineWidth > 1) {
+                    const kernelSize = params.lineWidth * 2 - 1;
+                    const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(kernelSize, kernelSize));
+                    const dilated = new cv.Mat();
+                    cv.dilate(edges, dilated, kernel);
+                    cv.bitwise_not(dilated, result);
+                    kernel.delete();
+                    dilated.delete();
+                }
+
+                cv.imshow(dstCanvas, result);
+                result.delete();
+
+                return dstCanvas;
+
+            } finally {
+                src.delete();
+                gray.delete();
+                blurred.delete();
+                edges.delete();
+            }
+        }
+
+        function displayResult(canvas) {
+            elements.resultPreview.innerHTML = '';
+            const imgElement = document.createElement('img');
+            imgElement.src = canvas.toDataURL('image/png');
+            imgElement.style.maxWidth = '100%';
+            imgElement.style.maxHeight = '400px';
+            elements.resultPreview.appendChild(imgElement);
+        }
+
+        elements.downloadBtn.addEventListener('click', () => {
+            if (!state.processedImage) {
+                showToast('请先处理图片', 'error');
+                return;
+            }
+
+            const link = document.createElement('a');
+            link.download = 'line-art-' + Date.now() + '.png';
+            link.href = state.processedImage.toDataURL('image/png');
+            link.click();
+            showToast('下载已开始', 'success');
+        });
+
+        elements.clearBtn.addEventListener('click', () => {
+            state.originalImage = null;
+            state.processedImage = null;
+            elements.originalPreview.innerHTML = '<div class="placeholder">暂无图片</div>';
+            elements.resultPreview.innerHTML = '<div class="placeholder">等待处理</div>';
+            elements.processBtn.disabled = true;
+            elements.resetBtn.disabled = true;
+            elements.downloadBtn.disabled = true;
+            elements.fileInput.value = '';
+            showToast('已清除所有内容', 'info');
+        });
+
+        updateParamValues();
+        showToast('按 Ctrl+V 可粘贴剪切板图片，或拖拽/点击上传', 'info');
+    </script>
+</body>
+</html>
